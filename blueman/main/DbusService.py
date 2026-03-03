@@ -85,7 +85,7 @@ class DbusService:
         self._bus.emit_signal(None, self._path, self._interface_name, name,
                               self._prepare_arguments(self._signals[name], args))
 
-    def register(self) -> None:
+    def register(self, force_old_api: bool = False) -> None:
         node_xml = f"<node name='/'><interface name='{self._interface_name}'>"
         for property_name, signature in self._properties.items():
             node_xml += f"<property name='{property_name}' type='{signature}' access='read'/>"
@@ -107,7 +107,8 @@ class DbusService:
 
         # register_object_with_closures2 requires GLib 2.84.0 (released 2025-03-06).
         # Keep a fallback for older runtimes that only provide register_object().
-        register_object = getattr(self._bus, "register_object_with_closures2", self._bus.register_object)
+        register_object = self._bus.register_object if force_old_api else \
+            getattr(self._bus, "register_object_with_closures2", self._bus.register_object)
         regid = register_object(
             self._path,
             node_info.interfaces[0],
